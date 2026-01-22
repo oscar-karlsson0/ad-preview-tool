@@ -271,8 +271,9 @@
     const viewabilityIndicator = document.getElementById('viewability');
     const currentSizeDisplay = document.getElementById('currentSize');
 
+    const borderSize = 4; // 2px border top + bottom
     let maxHeight = 250;
-    let currentHeight = 250;
+    let currentHeight = 250 + borderSize;
     let currentWidth = 300;
     let isResizing = false;
     let startY = 0;
@@ -289,7 +290,6 @@
 
     function updateViewability() {
       // Account for the 2px border (4px total) on the viewport
-      const borderSize = 4;
       const actualVisibleHeight = Math.max(0, currentHeight - borderSize);
       const percentage = Math.round((actualVisibleHeight / maxHeight) * 100);
       viewabilityIndicator.textContent = `${percentage}% inscreen (${Math.round(actualVisibleHeight)}px of ${maxHeight}px)`;
@@ -299,7 +299,7 @@
       const adTag = adTagInput.value.trim();
       currentWidth = parseInt(widthInput.value) || 300;
       maxHeight = parseInt(heightInput.value) || 250;
-      currentHeight = maxHeight;
+      currentHeight = maxHeight + borderSize;
 
       adContainer.innerHTML = '';
 
@@ -422,8 +422,8 @@
       const deltaY = e.clientY - startY;
       let newHeight = startHeight + deltaY;
 
-      // Constrain height between 20px and maxHeight
-      newHeight = Math.max(20, Math.min(newHeight, maxHeight));
+      // Constrain height between 20px and maxHeight + border
+      newHeight = Math.max(20, Math.min(newHeight, maxHeight + borderSize));
       currentHeight = newHeight;
 
       updateViewport();
@@ -449,8 +449,8 @@
 
     heightInput.addEventListener('change', () => {
       maxHeight = parseInt(heightInput.value) || 250;
-      if (currentHeight > maxHeight) {
-        currentHeight = maxHeight;
+      if (currentHeight > maxHeight + borderSize) {
+        currentHeight = maxHeight + borderSize;
       }
       updateViewport();
     });
