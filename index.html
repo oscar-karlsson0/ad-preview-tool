@@ -235,6 +235,7 @@
       <div class="button-row">
         <button id="renderBtn">Render Ad</button>
         <button id="reloadBtn" class="secondary">Reload</button>
+        <button id="resetBtn" class="secondary">Reset</button>
       </div>
     </div>
 
@@ -265,6 +266,7 @@
     const heightInput = document.getElementById('height');
     const renderBtn = document.getElementById('renderBtn');
     const reloadBtn = document.getElementById('reloadBtn');
+    const resetBtn = document.getElementById('resetBtn');
     const adViewport = document.getElementById('adViewport');
     const adContainer = document.getElementById('adContainer');
     const resizeHandle = document.getElementById('resizeHandle');
@@ -437,9 +439,21 @@
     // Stop if window loses focus
     window.addEventListener('blur', stopResizing);
 
+    function resetAll() {
+      adTagInput.value = '';
+      widthInput.value = 300;
+      heightInput.value = 250;
+      currentWidth = 300;
+      maxHeight = 250;
+      currentHeight = 250;
+      adContainer.innerHTML = '<div class="placeholder">Ad will appear here</div>';
+      updateViewport();
+    }
+
     // Event listeners
     renderBtn.addEventListener('click', renderAd);
     reloadBtn.addEventListener('click', reloadAd);
+    resetBtn.addEventListener('click', resetAll);
 
     // Update dimensions when inputs change
     widthInput.addEventListener('change', () => {
