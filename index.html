@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ad Preview Tool</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background: #f5f5f5;
+      min-height: 100vh;
+    }
+
+    h1 {
+      color: #333;
+      margin: 0 0 20px 0;
+    }
+
+    .main-layout {
+      display: flex;
+      gap: 20px;
+      align-items: flex-start;
+    }
+
+    .controls {
+      background: #fff;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      width: 400px;
+      flex-shrink: 0;
+    }
+
+    .control-group {
+      margin-bottom: 15px;
+    }
+
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: #555;
+    }
+
+    textarea {
+      width: 100%;
+      height: 200px;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 13px;
+      resize: vertical;
+    }
+
+    .size-inputs {
+      display: flex;
+      gap: 15px;
+      margin-bottom: 15px;
+    }
+
+    .size-inputs .control-group {
+      margin-bottom: 0;
+      flex: 1;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+
+    .button-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 4px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: background 0.2s;
+      flex: 1;
+    }
+
+    button:hover {
+      background: #1d4ed8;
+    }
+
+    button.secondary {
+      background: #6b7280;
+    }
+
+    button.secondary:hover {
+      background: #4b5563;
+    }
+
+    .preview-section {
+      background: #fff;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      flex: 1;
+      min-width: 0;
+    }
+
+    .preview-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .preview-header h2 {
+      margin: 0;
+      color: #333;
+    }
+
+    .viewability-indicator {
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      padding: 8px 16px;
+      border-radius: 4px;
+      font-weight: 600;
+      color: #0369a1;
+    }
+
+    .ad-wrapper {
+      display: inline-block;
+    }
+
+    .ad-viewport {
+      border: 2px solid #e5e7eb;
+      border-radius: 4px 4px 0 0;
+      overflow: hidden;
+      background: #fafafa;
+    }
+
+    .ad-container {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .resize-handle {
+      height: 14px;
+      background: #e5e7eb;
+      cursor: ns-resize;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #e5e7eb;
+      border-top: none;
+      border-radius: 0 0 4px 4px;
+    }
+
+    .resize-handle::after {
+      content: '';
+      width: 40px;
+      height: 4px;
+      background: #9ca3af;
+      border-radius: 2px;
+    }
+
+    .resize-handle:hover {
+      background: #d1d5db;
+    }
+
+    .resize-handle.active {
+      background: #93c5fd;
+    }
+
+    .resize-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 9999;
+      cursor: ns-resize;
+    }
+
+    .placeholder {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      min-height: 200px;
+      color: #9ca3af;
+      font-size: 14px;
+    }
+
+    .current-size {
+      margin-top: 10px;
+      font-size: 13px;
+      color: #6b7280;
+    }
+  </style>
+</head>
+<body>
+  <h1>Ad Preview Tool</h1>
+
+  <div class="main-layout">
+    <div class="controls">
+      <div class="control-group">
+        <label for="adTag">JavaScript Ad Tag</label>
+        <textarea id="adTag" placeholder="Paste your JavaScript ad tag here..."></textarea>
+      </div>
+
+      <div class="size-inputs">
+        <div class="control-group">
+          <label for="width">Width (px)</label>
+          <input type="number" id="width" value="300" min="50" max="2000">
+        </div>
+        <div class="control-group">
+          <label for="height">Max Height (px)</label>
+          <input type="number" id="height" value="250" min="50" max="2000">
+        </div>
+      </div>
+
+      <div class="button-row">
+        <button id="renderBtn">Render Ad</button>
+        <button id="reloadBtn" class="secondary">Reload</button>
+      </div>
+    </div>
+
+    <div class="preview-section">
+      <div class="preview-header">
+        <h2>Preview</h2>
+        <div class="viewability-indicator" id="viewability">100% of the ad is inscreen</div>
+      </div>
+
+      <div class="ad-wrapper">
+        <div class="ad-viewport" id="adViewport">
+          <div class="ad-container" id="adContainer">
+            <div class="placeholder">Ad will appear here</div>
+          </div>
+        </div>
+        <div class="resize-handle" id="resizeHandle"></div>
+      </div>
+
+      <div class="current-size">
+        Current viewport: <span id="currentSize">300 x 250</span>px
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const adTagInput = document.getElementById('adTag');
+    const widthInput = document.getElementById('width');
+    const heightInput = document.getElementById('height');
+    const renderBtn = document.getElementById('renderBtn');
+    const reloadBtn = document.getElementById('reloadBtn');
+    const adViewport = document.getElementById('adViewport');
+    const adContainer = document.getElementById('adContainer');
+    const resizeHandle = document.getElementById('resizeHandle');
+    const viewabilityIndicator = document.getElementById('viewability');
+    const currentSizeDisplay = document.getElementById('currentSize');
+
+    let maxHeight = 250;
+    let currentHeight = 250;
+    let currentWidth = 300;
+    let isResizing = false;
+    let startY = 0;
+    let startHeight = 0;
+    let overlay = null;
+
+    function updateViewport() {
+      adViewport.style.width = currentWidth + 'px';
+      adViewport.style.height = currentHeight + 'px';
+      resizeHandle.style.width = currentWidth + 'px';
+      currentSizeDisplay.textContent = `${currentWidth} x ${currentHeight}`;
+      updateViewability();
+    }
+
+    function updateViewability() {
+      // Account for the 2px border (4px total) on the viewport
+      const borderSize = 4;
+      const actualVisibleHeight = Math.max(0, currentHeight - borderSize);
+      const percentage = Math.round((actualVisibleHeight / maxHeight) * 100);
+      viewabilityIndicator.textContent = `${percentage}% inscreen (${Math.round(actualVisibleHeight)}px of ${maxHeight}px)`;
+    }
+
+    function renderAd() {
+      const adTag = adTagInput.value.trim();
+      currentWidth = parseInt(widthInput.value) || 300;
+      maxHeight = parseInt(heightInput.value) || 250;
+      currentHeight = maxHeight;
+
+      adContainer.innerHTML = '';
+
+      if (!adTag) {
+        adContainer.innerHTML = '<div class="placeholder">Ad will appear here</div>';
+        updateViewport();
+        return;
+      }
+
+      // Create iframe to safely render the ad
+      const iframe = document.createElement('iframe');
+      iframe.style.width = '100%';
+      iframe.style.height = maxHeight + 'px';
+      iframe.style.border = 'none';
+      iframe.style.display = 'block';
+      iframe.setAttribute('scrolling', 'no');
+
+      adContainer.appendChild(iframe);
+
+      // Write the ad tag into the iframe
+      const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+      iframeDoc.open();
+      iframeDoc.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <style>
+            body { margin: 0; padding: 0; overflow: hidden; }
+          </style>
+        </head>
+        <body>
+          ${adTag}
+        </body>
+        </html>
+      `);
+      iframeDoc.close();
+
+      updateViewport();
+    }
+
+    function reloadAd() {
+      const adTag = adTagInput.value.trim();
+
+      adContainer.innerHTML = '';
+
+      if (!adTag) {
+        adContainer.innerHTML = '<div class="placeholder">Ad will appear here</div>';
+        return;
+      }
+
+      // Create iframe to safely render the ad
+      const iframe = document.createElement('iframe');
+      iframe.style.width = '100%';
+      iframe.style.height = maxHeight + 'px';
+      iframe.style.border = 'none';
+      iframe.style.display = 'block';
+      iframe.setAttribute('scrolling', 'no');
+
+      adContainer.appendChild(iframe);
+
+      // Write the ad tag into the iframe
+      const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+      iframeDoc.open();
+      iframeDoc.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <style>
+            body { margin: 0; padding: 0; overflow: hidden; }
+          </style>
+        </head>
+        <body>
+          ${adTag}
+        </body>
+        </html>
+      `);
+      iframeDoc.close();
+    }
+
+    function stopResizing() {
+      if (isResizing) {
+        isResizing = false;
+        resizeHandle.classList.remove('active');
+        document.body.style.cursor = '';
+        document.body.style.userSelect = '';
+        if (overlay) {
+          overlay.remove();
+          overlay = null;
+        }
+      }
+    }
+
+    // Resize functionality - only on mousedown
+    resizeHandle.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return; // Only left mouse button
+      isResizing = true;
+      startY = e.clientY;
+      startHeight = currentHeight;
+      resizeHandle.classList.add('active');
+      document.body.style.cursor = 'ns-resize';
+      document.body.style.userSelect = 'none';
+
+      // Create overlay to capture mouse events over iframes
+      overlay = document.createElement('div');
+      overlay.className = 'resize-overlay';
+      document.body.appendChild(overlay);
+
+      e.preventDefault();
+    });
+
+    document.addEventListener('mousemove', (e) => {
+      if (!isResizing) return;
+
+      // Check if mouse button is still pressed
+      if (e.buttons !== 1) {
+        stopResizing();
+        return;
+      }
+
+      const deltaY = e.clientY - startY;
+      let newHeight = startHeight + deltaY;
+
+      // Constrain height between 20px and maxHeight
+      newHeight = Math.max(20, Math.min(newHeight, maxHeight));
+      currentHeight = newHeight;
+
+      updateViewport();
+    });
+
+    document.addEventListener('mouseup', stopResizing);
+
+    // Also stop if mouse leaves the window
+    document.addEventListener('mouseleave', stopResizing);
+
+    // Stop if window loses focus
+    window.addEventListener('blur', stopResizing);
+
+    // Event listeners
+    renderBtn.addEventListener('click', renderAd);
+    reloadBtn.addEventListener('click', reloadAd);
+
+    // Update dimensions when inputs change
+    widthInput.addEventListener('change', () => {
+      currentWidth = parseInt(widthInput.value) || 300;
+      updateViewport();
+    });
+
+    heightInput.addEventListener('change', () => {
+      maxHeight = parseInt(heightInput.value) || 250;
+      if (currentHeight > maxHeight) {
+        currentHeight = maxHeight;
+      }
+      updateViewport();
+    });
+
+    // Initialize
+    updateViewport();
+  </script>
+</body>
+</html>
